@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RocketNotes</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0c0f;
+      --surface: #1a1820;
+      --surface2: #242130;
+      --border: #312e3d;
+      --accent: #ff6b6b;
+      --accent2: #a855f7;
+      --text: #e2dff0;
+      --muted: #7c7a8a;
+      --tag: #2e1e4f;
+      --tag-text: #c084fc;
+      --link: #38bdf8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Utils ── */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .col { flex-direction: column; }
+    .gap-8 { gap: 8px; }
+    .gap-12 { gap: 12px; }
+    .gap-16 { gap: 16px; }
+    .align-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .w100 { width: 100%; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: #14532d; color: var(--success); border: 1px solid var(--success); }
+    #toast.error { background: #450a0a; color: var(--danger); border: 1px solid var(--danger); }
+
+    /* ── Auth ── */
+    #auth-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .auth-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+    .logo span { color: var(--accent); }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent2); }
+    textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+
+    .field { margin-bottom: 16px; }
+
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent2);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-danger {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: #450a0a; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { background: var(--surface2); }
+    .btn-icon {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.2s;
+      line-height: 1;
+    }
+    .btn-icon:hover { color: var(--text); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── App ── */
+    #app-screen {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .sidebar .logo { margin-bottom: 0; text-align: left; font-size: 18px; }
+
+    .sidebar-section { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 8px; }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--tag);
+      color: var(--tag-text);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color 0.2s;
+    }
+    .tag-chip:hover, .tag-chip.active { border-color: var(--accent2); }
+
+    .tags-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .user-info {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-name { font-size: 13px; font-weight: 600; }
+    .logout-btn {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      transition: color 0.2s;
+    }
+    .logout-btn:hover { color: var(--danger); }
+
+    /* ── Main ── */
+    .main {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+    }
+
+    .main-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 480px;
+      position: relative;
+    }
+    .search-wrap input { padding-left: 36px; }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .note-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+
+    .note-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .note-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+    }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; }
+    .empty-state p { font-size: 15px; }
+
+    /* ── Modals ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 24px;
+    }
+
+    /* Note detail */
+    .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+    .detail-desc { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+    .detail-section { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 10px; }
+    .link-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--link);
+      text-decoration: none;
+      word-break: break-all;
+      transition: border-color 0.2s;
+    }
+    .link-item:hover { border-color: var(--link); }
+
+    /* Tag input */
+    .tag-input-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      min-height: 42px;
+      align-items: center;
+      cursor: text;
+      transition: border-color 0.2s;
+    }
+    .tag-input-wrap:focus-within { border-color: var(--accent2); }
+    .tag-input-wrap .tag-chip { cursor: default; }
+    .tag-remove { cursor: pointer; opacity: 0.7; }
+    .tag-remove:hover { opacity: 1; }
+    #tag-input-field {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      flex: 1;
+      min-width: 80px;
+      padding: 0;
+    }
+
+    /* Links input */
+    .link-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .link-row input { flex: 1; }
+
+    /* Profile modal */
+    .avatar-upload-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .avatar-large {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--accent2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      transition: border-color 0.2s;
+    }
+    .avatar-large:hover { border-color: var(--accent2); }
+    .avatar-large img { width: 100%; height: 100%; object-fit: cover; }
+    #avatar-file { display: none; }
+
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+      .main { padding: 20px; }
+      .notes-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ──────────────── AUTH SCREEN ──────────────── -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="logo">Rocket<span>Notes</span></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('login')">Entrar</button>
+      <button class="tab-btn" onclick="showTab('register')">Cadastrar</button>
+    </div>
+
+    <!-- Login -->
+    <div id="tab-login">
+      <div class="field">
+        <label>E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="login-password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary" id="login-btn" onclick="login()">Entrar</button>
+    </div>
+
+    <!-- Register -->
+    <div id="tab-register" class="hidden">
+      <div class="field">
+        <label>Nome</label>
+        <input type="text" id="reg-name" placeholder="Seu nome" />
+      </div>
+      <div class="field">
+        <label>E-mail</label>
+        <input type="email" id="reg-email" placeholder="seu@email.com" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="reg-password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary" id="register-btn" onclick="register()">Criar conta</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────── APP SCREEN ──────────────── -->
+<div id="app-screen" class="hidden">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">Rocket<span>Notes</span></div>
+
+    <div>
+      <div class="sidebar-section">Tags</div>
+      <div id="sidebar-tags" class="tags-list">
+        <span style="color:var(--muted);font-size:13px">Nenhuma tag</span>
+      </div>
+    </div>
+
+    <div class="user-info">
+      <div class="avatar" id="sidebar-avatar" onclick="openProfile()"></div>
+      <span class="user-name" id="sidebar-username"></span>
+      <button class="logout-btn" onclick="logout()" title="Sair">&#x2715;</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="main-header">
+      <div class="search-wrap">
+        <span class="search-icon">&#x1F50D;</span>
+        <input type="text" id="search-input" placeholder="Buscar notas..." oninput="onSearch()" />
+      </div>
+      <button class="btn btn-primary" style="width:auto;white-space:nowrap" onclick="openCreateModal()">+ Nova nota</button>
+    </div>
+
+    <div id="notes-grid" class="notes-grid"></div>
+    <div id="empty-state" class="empty-state hidden">
+      <div class="empty-icon">&#x1F4DD;</div>
+      <p>Nenhuma nota encontrada.<br>Crie sua primeira nota!</p>
+    </div>
+  </main>
+</div>
+
+<!-- ──────────────── MODAL: CRIAR NOTA ──────────────── -->
+<div id="modal-create" class="overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Nova nota</span>
+      <button class="btn-icon" onclick="closeModal('modal-create')">&#x2715;</button>
+    </div>
+
+    <div class="field">
+      <label>Titulo</label>
+      <input type="text" id="note-title" placeholder="Titulo da nota" />
+    </div>
+    <div class="field">
+      <label>Descricao</label>
+      <textarea id="note-desc" placeholder="Descreva sua nota..."></textarea>
+    </div>
+    <div class="field">
+      <label>Tags <span style="color:var(--muted);font-weight:400">(pressione Enter ou virgula para adicionar)</span></label>
+      <div class="tag-input-wrap" onclick="document.getElementById('tag-input-field').focus()">
+        <input id="tag-input-field" placeholder="ex: javascript" onkeydown="handleTagInput(event)" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Links</label>
+      <div id="links-container"></div>
+      <button class="btn btn-ghost" style="font-size:13px;padding:6px 12px;margin-top:4px" onclick="addLinkRow()">+ Adicionar link</button>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-create')">Cancelar</button>
+      <button class="btn btn-primary" style="width:auto" onclick="createNote()">Salvar nota</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────── MODAL: VER NOTA ──────────────── -->
+<div id="modal-detail" class="overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="detail-title"></span>
+      <button class="btn-icon" onclick="closeModal('modal-detail')">&#x2715;</button>
+    </div>
+    <div class="detail-tags" id="detail-tags"></div>
+    <p class="detail-desc" id="detail-desc"></p>
+    <div id="detail-links-wrap" class="hidden">
+      <div class="detail-section">Links</div>
+      <div id="detail-links"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="deleteNote()">Excluir nota</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-detail')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────── MODAL: PERFIL ──────────────── -->
+<div id="modal-profile" class="overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Meu perfil</span>
+      <button class="btn-icon" onclick="closeModal('modal-profile')">&#x2715;</button>
+    </div>
+
+    <div class="avatar-upload-wrap">
+      <div class="avatar-large" id="profile-avatar" onclick="document.getElementById('avatar-file').click()"></div>
+      <input type="file" id="avatar-file" accept="image/*" onchange="uploadAvatar(event)" />
+      <span style="font-size:12px;color:var(--muted)">Clique no avatar para alterar a foto</span>
+    </div>
+
+    <div class="field">
+      <label>Nome</label>
+      <input type="text" id="profile-name" />
+    </div>
+    <div class="field">
+      <label>E-mail</label>
+      <input type="email" id="profile-email" />
+    </div>
+    <div class="field">
+      <label>Nova senha <span style="color:var(--muted);font-weight:400">(opcional)</span></label>
+      <input type="password" id="profile-new-pass" placeholder="••••••••" />
+    </div>
+    <div class="field">
+      <label>Senha atual <span style="color:var(--muted);font-weight:400">(obrigatorio se mudar senha)</span></label>
+      <input type="password" id="profile-old-pass" placeholder="••••••••" />
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-profile')">Cancelar</button>
+      <button class="btn btn-primary" style="width:auto" onclick="updateProfile()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:3333';
+
+  // ── State ──
+  let token = localStorage.getItem('rn_token') || null;
+  let user  = JSON.parse(localStorage.getItem('rn_user') || 'null');
+  let allTags = [];
+  let activeTag = null;
+  let currentNoteId = null;
+  let noteTags = []; // tags being created
+
+  // ── Boot ──
+  if (token && user) showApp();
+
+  // ── Auth tabs ──
+  function showTab(tab) {
+    document.getElementById('tab-login').classList.toggle('hidden', tab !== 'login');
+    document.getElementById('tab-register').classList.toggle('hidden', tab !== 'register');
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+    });
+  }
+
+  // ── API helper ──
+  async function api(method, path, body, isForm = false) {
+    const opts = { method, headers: {} };
+    if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+    if (body && !isForm) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    } else if (body && isForm) {
+      opts.body = body;
+    }
+    const res = await fetch(API + path, opts);
+    if (res.status === 204 || res.headers.get('content-length') === '0') return {};
+    const text = await res.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch (_) {}
+    if (!res.ok) throw new Error(data.message || `Erro ${res.status}`);
+    return data;
+  }
+
+  // ── Toast ──
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  // ── Login ──
+  async function login() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) { toast('Preencha todos os campos', 'error'); return; }
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true; btn.textContent = 'Entrando...';
+    try {
+      const data = await api('POST', '/sessions', { email, password });
+      token = data.token;
+      user  = data.user;
+      localStorage.setItem('rn_token', token);
+      localStorage.setItem('rn_user', JSON.stringify(user));
+      showApp();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Entrar';
+    }
+  }
+
+  // ── Register ──
+  async function register() {
+    const name     = document.getElementById('reg-name').value.trim();
+    const email    = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!name || !email || !password) { toast('Preencha todos os campos', 'error'); return; }
+    const btn = document.getElementById('register-btn');
+    btn.disabled = true; btn.textContent = 'Criando conta...';
+    try {
+      await api('POST', '/users', { name, email, password });
+      toast('Conta criada! Faca o login.');
+      showTab('login');
+      document.getElementById('login-email').value = email;
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Criar conta';
+    }
+  }
+
+  // ── Logout ──
+  function logout() {
+    token = null; user = null;
+    localStorage.removeItem('rn_token');
+    localStorage.removeItem('rn_user');
+    document.getElementById('app-screen').classList.add('hidden');
+    document.getElementById('auth-screen').classList.remove('hidden');
+  }
+
+  // ── Show App ──
+  function showApp() {
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app-screen').classList.remove('hidden');
+    renderUserInfo();
+    loadTags();
+    loadNotes();
+  }
+
+  function renderUserInfo() {
+    if (!user) return;
+    document.getElementById('sidebar-username').textContent = user.name;
+    setAvatar('sidebar-avatar', user);
+  }
+
+  function setAvatar(elId, u) {
+    const el = document.getElementById(elId);
+    if (u.avatar) {
+      el.innerHTML = `<img src="${API}/files/${u.avatar}" alt="avatar" />`;
+    } else {
+      el.textContent = (u.name || '?')[0].toUpperCase();
+    }
+  }
+
+  // ── Tags ──
+  async function loadTags() {
+    try {
+      allTags = await api('GET', '/tags');
+      renderSidebarTags();
+    } catch (_) {}
+  }
+
+  function renderSidebarTags() {
+    const wrap = document.getElementById('sidebar-tags');
+    if (!allTags.length) {
+      wrap.innerHTML = '<span style="color:var(--muted);font-size:13px">Nenhuma tag</span>';
+      return;
+    }
+    wrap.innerHTML = allTags.map(t =>
+      `<span class="tag-chip ${activeTag === t.name ? 'active' : ''}" onclick="toggleTag('${t.name}')">${t.name}</span>`
+    ).join('');
+  }
+
+  function toggleTag(name) {
+    activeTag = activeTag === name ? null : name;
+    renderSidebarTags();
+    loadNotes();
+  }
+
+  // ── Notes ──
+  let searchTimer;
+  function onSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadNotes, 300);
+  }
+
+  async function loadNotes() {
+    const title = document.getElementById('search-input').value.trim();
+    let qs = `?title=${encodeURIComponent(title)}`;
+    if (activeTag) qs += `&tags=${encodeURIComponent(activeTag)}`;
+    try {
+      const notes = await api('GET', `/notes${qs}`);
+      renderNotes(notes);
+    } catch (_) {}
+  }
+
+  function renderNotes(notes) {
+    const grid  = document.getElementById('notes-grid');
+    const empty = document.getElementById('empty-state');
+    if (!notes.length) {
+      grid.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+    grid.innerHTML = notes.map(n => `
+      <div class="note-card" onclick="openNote(${n.id})">
+        <div class="note-title">${esc(n.title)}</div>
+        ${n.description ? `<div class="note-desc">${esc(n.description)}</div>` : ''}
+        <div class="tags-list">
+          ${(n.tags || []).map(t => `<span class="tag-chip">${esc(t.name)}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Open note detail ──
+  async function openNote(id) {
+    try {
+      const note = await api('GET', `/notes/${id}`);
+      currentNoteId = note.id;
+      document.getElementById('detail-title').textContent = note.title;
+      document.getElementById('detail-desc').textContent  = note.description || '';
+      document.getElementById('detail-tags').innerHTML =
+        (note.tags || []).map(t => `<span class="tag-chip">${esc(t.name)}</span>`).join('');
+
+      const linksWrap = document.getElementById('detail-links-wrap');
+      const linksEl   = document.getElementById('detail-links');
+      if (note.links && note.links.length) {
+        linksWrap.classList.remove('hidden');
+        linksEl.innerHTML = note.links.map(l =>
+          `<a class="link-item" href="${esc(l.url)}" target="_blank" rel="noopener">&#x1F517; ${esc(l.url)}</a>`
+        ).join('');
+      } else {
+        linksWrap.classList.add('hidden');
+        linksEl.innerHTML = '';
+      }
+
+      document.getElementById('modal-detail').classList.remove('hidden');
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  // ── Delete note ──
+  async function deleteNote() {
+    if (!currentNoteId) return;
+    if (!confirm('Excluir esta nota?')) return;
+    try {
+      await api('DELETE', `/notes/${currentNoteId}`);
+      toast('Nota excluida!');
+      closeModal('modal-detail');
+      loadNotes();
+      loadTags();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  // ── Create note modal ──
+  function openCreateModal() {
+    noteTags = [];
+    document.getElementById('note-title').value = '';
+    document.getElementById('note-desc').value  = '';
+    document.getElementById('tag-input-field').value = '';
+    document.getElementById('links-container').innerHTML = '';
+    renderNoteTags();
+    addLinkRow();
+    document.getElementById('modal-create').classList.remove('hidden');
+    setTimeout(() => document.getElementById('note-title').focus(), 50);
+  }
+
+  // Tag input
+  function handleTagInput(e) {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = e.target.value.trim().replace(/,$/, '');
+      if (val && !noteTags.includes(val)) { noteTags.push(val); renderNoteTags(); }
+      e.target.value = '';
+    } else if (e.key === 'Backspace' && !e.target.value && noteTags.length) {
+      noteTags.pop(); renderNoteTags();
+    }
+  }
+
+  function removeTag(i) {
+    noteTags.splice(i, 1);
+    renderNoteTags();
+  }
+
+  function renderNoteTags() {
+    const wrap = document.querySelector('.tag-input-wrap');
+    const input = document.getElementById('tag-input-field');
+    wrap.innerHTML = '';
+    noteTags.forEach((t, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'tag-chip';
+      chip.innerHTML = `${esc(t)} <span class="tag-remove" onclick="removeTag(${i})">&#x2715;</span>`;
+      wrap.appendChild(chip);
+    });
+    wrap.appendChild(input);
+    input.placeholder = noteTags.length ? '' : 'ex: javascript';
+  }
+
+  // Link rows
+  function addLinkRow() {
+    const row = document.createElement('div');
+    row.className = 'link-row';
+    row.innerHTML = `
+      <input type="text" placeholder="https://..." />
+      <button class="btn-icon" onclick="this.parentElement.remove()" title="Remover">&#x2715;</button>
+    `;
+    document.getElementById('links-container').appendChild(row);
+    row.querySelector('input').focus();
+  }
+
+  // ── Create note ──
+  async function createNote() {
+    const title = document.getElementById('note-title').value.trim();
+    const description = document.getElementById('note-desc').value.trim();
+    if (!title) { toast('O titulo e obrigatorio', 'error'); return; }
+
+    // collect pending tag
+    const pendingTag = document.getElementById('tag-input-field').value.trim();
+    if (pendingTag && !noteTags.includes(pendingTag)) noteTags.push(pendingTag);
+
+    const links = Array.from(document.querySelectorAll('#links-container .link-row input'))
+      .map(i => i.value.trim()).filter(Boolean);
+
+    try {
+      await api('POST', '/notes', { title, description, tags: noteTags, links });
+      toast('Nota criada!');
+      closeModal('modal-create');
+      loadNotes();
+      loadTags();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  // ── Profile ──
+  function openProfile() {
+    if (!user) return;
+    document.getElementById('profile-name').value    = user.name || '';
+    document.getElementById('profile-email').value   = user.email || '';
+    document.getElementById('profile-new-pass').value = '';
+    document.getElementById('profile-old-pass').value = '';
+    setAvatar('profile-avatar', user);
+    document.getElementById('modal-profile').classList.remove('hidden');
+  }
+
+  async function updateProfile() {
+    const name     = document.getElementById('profile-name').value.trim();
+    const email    = document.getElementById('profile-email').value.trim();
+    const password = document.getElementById('profile-new-pass').value;
+    const old_password = document.getElementById('profile-old-pass').value;
+    if (!name || !email) { toast('Nome e email sao obrigatorios', 'error'); return; }
+    const body = { name, email };
+    if (password) { body.password = password; body.old_password = old_password; }
+    try {
+      await api('PUT', '/users', body);
+      user.name  = name;
+      user.email = email;
+      localStorage.setItem('rn_user', JSON.stringify(user));
+      renderUserInfo();
+      toast('Perfil atualizado!');
+      closeModal('modal-profile');
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  async function uploadAvatar(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('avatar', file);
+    try {
+      const data = await api('PATCH', '/users/avatar', form, true);
+      user.avatar = data.avatar;
+      localStorage.setItem('rn_user', JSON.stringify(user));
+      setAvatar('profile-avatar', user);
+      setAvatar('sidebar-avatar', user);
+      toast('Avatar atualizado!');
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  // ── Close modal ──
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  // Close on overlay click
+  document.querySelectorAll('.overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); });
+  });
+
+  // Enter to login
+  document.getElementById('login-password').addEventListener('keydown', e => {
+    if (e.key === 'Enter') login();
+  });
+  document.getElementById('login-email').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('login-password').focus();
+  });
+</script>
+</body>
+</html>
